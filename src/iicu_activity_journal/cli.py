@@ -289,6 +289,8 @@ def _optional_date(ctx, param, value):
 @click.option('--with-events', is_flag=True,
               help='Keep calendar notes, races, holidays, ... when --type/--tag '
                    'is used (they are dropped otherwise).')
+@click.option('--athlete/--no-athlete', 'athlete_section', default=True, show_default=True,
+              help='Athlete section: thresholds, zones, yearly FTP and weight.')
 @click.option('--pandoc/--no-pandoc', 'use_pandoc', default=True, show_default=True,
               help='Create a PDF with pandoc/LaTeX; otherwise only Markdown.')
 @click.option('-v', '--verbose', is_flag=True, help='Include the athlete bio.')
@@ -296,7 +298,8 @@ def _optional_date(ctx, param, value):
               help='List activities whose details are unavailable.')
 @_guard
 def create_cmd(archive_dir, config_file, output_dir, begin, end, commute,
-               types, tags, with_events, use_pandoc, verbose, report_incomplete):
+               types, tags, with_events, athlete_section, use_pandoc, verbose,
+               report_incomplete):
     """Create the journal (Markdown and PDF) from the archive."""
     archive_path = Path(archive_dir).expanduser()
     archive = load_archive(archive_path)
@@ -309,7 +312,8 @@ def create_cmd(archive_dir, config_file, output_dir, begin, end, commute,
 
     mdf, incomplete = render.build_journal(
         archive, config, md_path, begin=begin, end=end, commute=commute,
-        verbose=verbose, types=types, tags=tags, with_events=with_events)
+        verbose=verbose, types=types, tags=tags, with_events=with_events,
+        athlete_section=athlete_section)
     mdf.create_md_file()
     click.echo(f'Markdown written to {md_path}.')
     if report_incomplete:

@@ -69,6 +69,10 @@ repository; it contains personal data.
    restrict the journal to activities of that type or with that tag; the result
    gets its own file name (`journal-<id>-weighttraining.md`), and calendar notes
    are left out unless you add `--with-events`.
+   An athlete section comes first (disable it with `--no-athlete`): location
+   and time zone, FTP, LTHR, max heart rate and the custom fields of your sport
+   settings (for example the Tymewear thresholds), power, heart rate and custom
+   zones, and a table with the maximum bike FTP and the weight range per year.
 3. Optional: `iicu-journal duplicates` lists activities that start and end at
    about the same time, `iicu-journal create -i` lists restricted or incomplete
    activities (for example from Strava) that need to be fixed or imported at the
@@ -80,6 +84,7 @@ or `<archive dir>/journal.toml`):
 ```toml
 author = "Your Name"        # shown in the document
 show_email = false          # print your profile e-mail address in the journal
+athlete_sports = ["Ride", "Run"]   # sports shown in the athlete section
 [name_aliases]              # display names of note authors
 your-intervals-username = "JK"
 ```

@@ -19,6 +19,7 @@ Example ``journal.toml``::
 
     author = "Your Name"
     show_email = false
+    athlete_sports = ["Ride", "Run"]   # sports in the athlete section
 
     [name_aliases]
     your-intervals-username = "JK"
@@ -39,6 +40,7 @@ class JournalConfig:
     author: str = ''
     show_email: bool = False
     name_aliases: dict[str, str] = field(default_factory=dict)
+    athlete_sports: list[str] = field(default_factory=lambda: ['Ride', 'Run'])
 
     def display_name(self, name):
         return self.name_aliases.get(name, name)
@@ -57,4 +59,5 @@ def load_config(path):
         author=str(data.get('author', '')),
         show_email=bool(data.get('show_email', False)),
         name_aliases={str(k): str(v) for k, v in aliases.items()},
+        athlete_sports=[str(s) for s in data.get('athlete_sports', ['Ride', 'Run'])],
     )

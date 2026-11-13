@@ -49,6 +49,7 @@ class Entry:
     intensity: float | None = None  # percent of FTP
     lr_balance: float | None = None  # percent right
     rpe: float | None = None
+    weight: float | None = None  # kg at the time of the activity
     calories: float | None = None
     tags: list[str] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)
@@ -70,6 +71,8 @@ class Entry:
 class Archive:
     athlete: dict
     entries: list[Entry]
+    sport_settings: list[dict] = field(default_factory=list)
+    custom_items: list[dict] = field(default_factory=list)
     skipped: int = 0
 
 
@@ -114,6 +117,7 @@ def _activity(raw, directory):
         avg_power=raw.get('icu_average_watts'), ftp=raw.get('icu_ftp'),
         intensity=raw.get('icu_intensity'), lr_balance=raw.get('avg_lr_balance'),
         rpe=raw.get('icu_rpe'), calories=raw.get('calories'),
+        weight=raw.get('icu_weight'),
         tags=list(raw.get('tags') or []), messages=_messages(directory, raw['id']),
     )
 
@@ -138,10 +142,13 @@ def load_archive(archive_dir):
         raise FileNotFoundError(
             f'{activities_path} not found; run "iicu-journal archive all" first.')
 
-    athlete = {}
+    athlete, custom_items, sport_settings = {}, [], []
     if (archive_dir / 'athlete.json.gz').is_file():
         profile = _read_json(archive_dir / 'athlete.json.gz')
         athlete = profile.get('athlete', profile)
+        custom_items = profile.get('customItems', [])
+    if (archive_dir / 'sport-settings.json.gz').is_file():
+        sport_settings = _read_json(archive_dir / 'sport-settings.json.gz')
 
     entries, skipped = [], 0
     for raw in _read_json(activities_path):
@@ -161,4 +168,5 @@ def load_archive(archive_dir):
             else:
                 entries.append(entry)
     entries.sort(key=lambda e: (e.start, e.id), reverse=True)
-    return Archive(athlete=athlete, entries=entries, skipped=skipped)
+    return Archive(athlete=athlete, entries=entries, skipped=skipped,
+                   sport_settings=sport_settings, custom_items=custom_items)

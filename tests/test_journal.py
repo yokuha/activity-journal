@@ -132,3 +132,36 @@ def test_create_with_type_writes_separate_file(archive_dir, tmp_path):
         '--no-pandoc', '-t', 'WeightTraining'])
     assert result.exit_code == 0, result.output
     assert (tmp_path / 'journal-i1-weighttraining.md').is_file()
+
+
+def test_location_and_yearly_table(archive_dir):
+    from iicu_activity_journal import athlete as at
+    archive = load_archive(archive_dir)
+    assert at.location(archive.athlete) == 'Testville (TS), Germany · time zone Europe/Berlin'
+    assert at.yearly_ftp_weight(archive.entries) == [['2026', '250 W', '78.5–80.0 kg']]
+
+
+def test_zones_and_fields(archive_dir):
+    from iicu_activity_journal import athlete as at
+    archive = load_archive(archive_dir)
+    setting = at.find_setting(archive.sport_settings, 'Ride')
+    assert at.thresholds(setting) == (['FTP', 'LTHR', 'Max HR'], ['250 W', '160 bpm', '186 bpm'])
+    assert at.power_zones(setting) == [
+        ['Z1', 'Easy', '≤ 138', 'W', '55 %'], ['Z2', 'Mid', '139–188', 'W', '75 %'],
+        ['Z3', 'Hard', '≥ 189', 'W', '']]
+    assert at.hr_zones(setting)[1] == ['Z2', 'Zone 2', '131–150', 'bpm']
+    assert at.custom_zones(setting, archive.custom_items) == [
+        ('Ventilatory Thresholds', [['Z1', '0', '80'], ['Z2', '80', '100']])]
+    fields = dict(at.custom_fields(setting, archive.custom_items))
+    assert fields['VT1 power'] == '200 W' and fields['Own field'] == '7'
+    assert 'BMR' not in fields and 'basal' not in str(fields)
+
+
+def test_athlete_section_in_journal_and_switch_off(archive_dir, tmp_path):
+    archive = load_archive(archive_dir)
+    text = render.build_journal(archive, JournalConfig(), tmp_path / 'j.md')[0].file_data_text
+    assert '# Athlete' in text and 'Testville (TS)' in text and '250 W' in text
+    assert 'FTP and weight per year' in text and '78.5–80.0 kg' in text
+    off = render.build_journal(archive, JournalConfig(), tmp_path / 'j.md',
+                               athlete_section=False)[0].file_data_text
+    assert '# Athlete' not in off

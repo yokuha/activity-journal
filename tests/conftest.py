@@ -69,18 +69,32 @@ def archive_dir(tmp_path):
 
     root = tmp_path / 'archive'
     write_json_gz(root / 'athlete.json.gz', {'athlete': {
-        'id': 'i1', 'name': 'tester', 'email': 'tester@example.org', 'bio': 'Line one\nLine two'}})
+        'id': 'i1', 'name': 'tester', 'email': 'tester@example.org', 'bio': 'Line one\nLine two',
+        'city': 'Testville', 'state': 'TS', 'country': 'Germany', 'timezone': 'Europe/Berlin'},
+        'customItems': [
+            {'id': 5, 'type': 'ZONES', 'content': {'name': 'Ventilatory Thresholds', 'zones': [
+                {'name': 'Z1', 'start': 0.0, 'start_anchor': '',
+                 'end': 1.0, 'end_anchor': 'VT1'},
+                {'name': 'Z2', 'start': 1.0, 'start_anchor': 'VT1',
+                 'end': 1.0, 'end_anchor': 'VT2'}]}},
+            {'id': 6, 'type': 'ACTIVITY_FIELD', 'content': {'code': 'XYZ', 'name': 'Own field'}}]})
+    write_json_gz(root / 'sport-settings.json.gz', [{
+        'types': ['Ride', 'VirtualRide'], 'ftp': 250, 'lthr': 160, 'max_hr': 186,
+        'power_zones': [55, 75, 999], 'power_zone_names': ['Easy', 'Mid', 'Hard'],
+        'hr_zones': [130, 150, 186], 'hr_zone_names': ['Zone 1', 'Zone 2', 'Zone 3'],
+        'custom_zones_ids': [5], 'custom_field_values': {
+            'VT1': 80, 'VT2': 100, 'VT1power': 200, 'XYZ': 7, 'BMR': 1700}}])
     write_json_gz(root / 'activities.json.gz', [
         {'id': 'i10', 'type': 'Ride', 'name': 'Morning ride', 'commute': False,
          'start_date_local': '2026-05-02T08:00:00', 'elapsed_time': 5400,
          'description': 'Nice day\nsecond line\n-- myWindsock Report\nnoise\nEND --',
-         'icu_average_watts': 180, 'icu_ftp': 250, 'icu_intensity': 72.4,
+         'icu_average_watts': 180, 'icu_ftp': 250, 'icu_weight': 80.04, 'icu_intensity': 72.4,
          'avg_lr_balance': 51.2, 'icu_rpe': 4, 'calories': 900, 'tags': ['Outdoor']},
         {'id': 'i11', 'type': 'Ride', 'name': 'To work', 'commute': True,
          'start_date_local': '2026-05-03T07:00:00', 'elapsed_time': 1200},
         {'id': 'i12', 'type': 'Run', 'name': 'Easy run', 'commute': False,
          'start_date_local': '2026-05-04T18:00:00', 'elapsed_time': 3000,
-         'icu_intensity': 60.0},
+         'icu_intensity': 60.0, 'icu_ftp': 200, 'icu_weight': 78.5},
         {'id': 'i14', 'type': 'WeightTraining', 'name': 'Strength', 'commute': False,
          'start_date_local': '2026-05-06T07:00:00', 'elapsed_time': 2400,
          'tags': ['Kraft', 'Reha']},

@@ -23,6 +23,7 @@ from pathlib import Path
 
 from mdutils.mdutils import MdUtils
 
+from iicu_activity_journal import athlete as at
 from iicu_activity_journal import pandoc_config_file, pandoc_emoji_filter_file
 
 # Boilerplate appended by third-party services; removed from descriptions.
@@ -133,7 +134,7 @@ def selection_suffix(types=(), tags=()):
 
 def build_journal(archive, config, md_path, *, begin=None, end=None,
                   commute=False, verbose=False, types=(), tags=(),
-                  with_events=False):
+                  with_events=False, athlete_section=True):
     """Create the Markdown document; return ``(MdUtils, incomplete entries)``."""
     athlete = archive.athlete
     name = athlete.get('name', 'unknown')
@@ -157,6 +158,9 @@ def build_journal(archive, config, md_path, *, begin=None, end=None,
         mdf.new_paragraph(athlete['bio'].replace('\n', HARD_BREAK))
     mdf.new_paragraph('---')
 
+    if athlete_section:
+        render_athlete(mdf, archive, config)
+
     mdf.new_header(level=1, title='Activities')
     incomplete = []
     for entry in archive.entries:
@@ -171,6 +175,43 @@ def build_journal(archive, config, md_path, *, begin=None, end=None,
             continue
         _render_entry(mdf, entry, config)
     return mdf, incomplete
+
+
+def _table(mdf, header, rows, caption=None):
+    if rows:
+        if caption:
+            mdf.write(f'\n**{caption}**\n\n')
+        cells = [str(c) for c in header] + [str(c) for row in rows for c in row]
+        mdf.new_table(columns=len(header), rows=len(rows) + 1, text=cells,
+                      text_align='left')
+
+
+def render_athlete(mdf, archive, config):
+    """Location, thresholds, zones and the yearly FTP/weight table."""
+    mdf.new_header(level=1, title='Athlete')
+    place = at.location(archive.athlete)
+    if place:
+        mdf.new_paragraph(place)
+    for sport in config.athlete_sports:
+        setting = at.find_setting(archive.sport_settings, sport)
+        if setting is None:
+            continue
+        mdf.new_header(level=2, title=sport)
+        header, row = at.thresholds(setting)
+        _table(mdf, header, [row] if row else [], 'Thresholds')
+        _table(mdf, ['Field', 'Value'], at.custom_fields(setting, archive.custom_items),
+               'Custom fields (e.g. Tymewear)')
+        _table(mdf, ['Zone', 'Name', 'Range', 'Unit', 'Upper limit'], at.power_zones(setting),
+               'Power zones')
+        _table(mdf, ['Zone', 'Name', 'Range', 'Unit'], at.hr_zones(setting),
+               'Heart rate zones')
+        for title, rows in at.custom_zones(setting, archive.custom_items):
+            _table(mdf, ['Zone', 'From', 'To'], rows, f'Zones: {title}')
+    yearly = at.yearly_ftp_weight(archive.entries)
+    if yearly:
+        mdf.new_header(level=2, title='FTP and weight per year')
+        _table(mdf, ['Year', 'Max FTP (bike)', 'Weight (min\u2013max)'], yearly)
+    mdf.new_paragraph('---')
 
 
 def _render_entry(mdf, entry, config):
