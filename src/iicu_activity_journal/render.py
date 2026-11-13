@@ -24,7 +24,11 @@ from pathlib import Path
 from mdutils.mdutils import MdUtils
 
 from iicu_activity_journal import athlete as at
-from iicu_activity_journal import pandoc_config_file, pandoc_emoji_filter_file
+from iicu_activity_journal import (
+    pandoc_config_file,
+    pandoc_emoji_filter_file,
+    pandoc_pagebreak_filter_file,
+)
 
 # Boilerplate appended by third-party services; removed from descriptions.
 # The patterns match across lines.
@@ -38,6 +42,7 @@ NOISE_PATTERNS = [
 ]
 DASH = '—'
 HARD_BREAK = '    \n'
+PAGEBREAK = '\n<!-- pagebreak -->\n\n'
 
 
 def clean_note(text):
@@ -160,6 +165,8 @@ def build_journal(archive, config, md_path, *, begin=None, end=None,
 
     if athlete_section:
         render_athlete(mdf, archive, config)
+        # Invisible in Markdown; becomes \clearpage in the PDF (pagebreak.lua).
+        mdf.write(PAGEBREAK)
 
     mdf.new_header(level=1, title='Activities')
     incomplete = []
@@ -250,6 +257,7 @@ def run_pandoc(md_path, pdf_path):
     result = subprocess.run(
         ['pandoc', '-d', str(pandoc_config_file),
          '--lua-filter', str(pandoc_emoji_filter_file),
+         '--lua-filter', str(pandoc_pagebreak_filter_file),
          '-o', str(pdf_path), str(md_path)],
         check=False)
     if result.returncode != 0:

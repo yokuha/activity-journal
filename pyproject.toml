@@ -39,7 +39,7 @@ iicu-journal = "iicu_activity_journal.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-iicu_activity_journal = ["pandoc.yaml", "emoji.lua"]
+iicu_activity_journal = ["pandoc.yaml", "emoji.lua", "pagebreak.lua"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -165,3 +165,31 @@ def test_athlete_section_in_journal_and_switch_off(archive_dir, tmp_path):
     off = render.build_journal(archive, JournalConfig(), tmp_path / 'j.md',
                                athlete_section=False)[0].file_data_text
     assert '# Athlete' not in off
+
+
+def test_pagebreak_marker_only_with_athlete_section(archive_dir, tmp_path):
+    archive = load_archive(archive_dir)
+    with_athlete = render.build_journal(archive, JournalConfig(), tmp_path / 'j.md')[0]
+    assert with_athlete.file_data_text.count('<!-- pagebreak -->') == 1
+    assert (with_athlete.file_data_text.index('<!-- pagebreak -->')
+            < with_athlete.file_data_text.index('# Activities'))
+    without = render.build_journal(archive, JournalConfig(), tmp_path / 'j.md',
+                                   athlete_section=False)[0]
+    assert '<!-- pagebreak -->' not in without.file_data_text
+
+
+def test_pagebreak_filter_creates_clearpage(tmp_path):
+    import shutil
+    import subprocess
+
+    import pytest
+
+    from iicu_activity_journal import pandoc_pagebreak_filter_file
+    if shutil.which('pandoc') is None:
+        pytest.skip('pandoc not installed')
+    source = tmp_path / 'a.md'
+    source.write_text('Intro\n\n<!-- pagebreak -->\n\n# Next\n')
+    result = subprocess.run(
+        ['pandoc', '-f', 'gfm', '-t', 'latex', '--lua-filter', str(pandoc_pagebreak_filter_file),
+         str(source)], capture_output=True, text=True, check=True)
+    assert '\\clearpage' in result.stdout
