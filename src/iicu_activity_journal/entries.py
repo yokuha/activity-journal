@@ -50,6 +50,9 @@ class Entry:
     lr_balance: float | None = None  # percent right
     rpe: float | None = None
     weight: float | None = None  # kg at the time of the activity
+    distance: float | None = None  # m
+    moving_time: float | None = None  # s
+    gear_id: str | None = None  # bike (gear) set in intervals.icu
     calories: float | None = None
     tags: list[str] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)
@@ -73,6 +76,7 @@ class Archive:
     entries: list[Entry]
     sport_settings: list[dict] = field(default_factory=list)
     custom_items: list[dict] = field(default_factory=list)
+    gear: list[dict] = field(default_factory=list)
     skipped: int = 0
 
 
@@ -117,7 +121,8 @@ def _activity(raw, directory):
         avg_power=raw.get('icu_average_watts'), ftp=raw.get('icu_ftp'),
         intensity=raw.get('icu_intensity'), lr_balance=raw.get('avg_lr_balance'),
         rpe=raw.get('icu_rpe'), calories=raw.get('calories'),
-        weight=raw.get('icu_weight'),
+        weight=raw.get('icu_weight'), distance=raw.get('distance'),
+        moving_time=raw.get('moving_time'), gear_id=(raw.get('gear') or {}).get('id'),
         tags=list(raw.get('tags') or []), messages=_messages(directory, raw['id']),
     )
 
@@ -168,5 +173,7 @@ def load_archive(archive_dir):
             else:
                 entries.append(entry)
     entries.sort(key=lambda e: (e.start, e.id), reverse=True)
+    gear = (_read_json(archive_dir / 'gear.json.gz')
+            if (archive_dir / 'gear.json.gz').is_file() else [])
     return Archive(athlete=athlete, entries=entries, skipped=skipped,
-                   sport_settings=sport_settings, custom_items=custom_items)
+                   sport_settings=sport_settings, custom_items=custom_items, gear=gear)

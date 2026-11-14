@@ -92,6 +92,23 @@ your-intervals-username = "JK"
 Run any command with `-h` for all options.
 
 
+# Gear evaluation
+
+`iicu-journal gear` evaluates equipment from the archive:
+
+* **Bikes**: kilometers and hours per bike as set on the activities in intervals.icu
+  (`-b` limits the totals to a period).
+* **Wheelsets and tyres**: from the `IICU-LRS` notes (one line per wheel:
+  `VR|HR <wheelset> <tyre> <width>-<bead> <pressure> bar`). An `IICU-STAND` note
+  (`Laufradsatz <name>: <km> km, <h> h`, `Reifen VR|HR <tyre> <size>: <km> km`)
+  sets the state at the beginning of that day; later rides are added to it.
+* **Chains**: waxing and changes found in `IICU-EQUIP` notes (`IICU-EQUIPMENT`, `IICU-BIKE`).
+* **Hints**: soft plausibility rules and wheelset/bike combinations that differ from
+  the usual one. They are hints only, wheelsets get swapped.
+
+Wheelset names, tyre aliases and rules are personal and live in a `gear.toml` in the
+archive directory (or `--gear-config`); see the docstring of `gearconfig.py` for the format.
+
 # Further comments
 
 If you have any ideas on how to improve `activity journal` please let me know

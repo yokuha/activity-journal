@@ -29,6 +29,8 @@ from iicu_activity_journal.config import load_config
 from iicu_activity_journal.credentials import CredentialsError, load_credentials
 from iicu_activity_journal.duplicates import find_duplicates
 from iicu_activity_journal.entries import load_archive
+from iicu_activity_journal.gearconfig import load_gear_config
+from iicu_activity_journal.gearreport import build_gear_report, format_report
 from iicu_activity_journal.store import append_logbook
 
 
@@ -332,6 +334,27 @@ def create_cmd(archive_dir, config_file, output_dir, begin, end, commute,
         except RuntimeError as err:
             raise click.ClickException(str(err)) from err
         click.echo(f'PDF written to {md_path.with_suffix(".pdf")}.')
+
+
+@main.command('gear')
+@_archive_dir_option
+@click.option('--gear-config', 'gear_file', type=click.Path(dir_okay=False),
+              help='TOML file with wheelsets, tyre aliases and rules (default: '
+                   '<archive dir>/gear.toml if it exists).')
+@click.option('-b', '--begin', callback=_optional_date,
+              help='Bike totals from this date, YYYY-MM-DD.')
+@click.option('-e', '--end', callback=_optional_date,
+              help='Evaluate up to this date, YYYY-MM-DD.')
+@click.option('--limit', default=40, show_default=True, help='Maximum hints to list.')
+@_guard
+def gear_cmd(archive_dir, gear_file, begin, end, limit):
+    """Evaluate bikes, wheelsets, tyres and chains from the archive."""
+    archive_path = Path(archive_dir).expanduser()
+    archive = load_archive(archive_path)
+    config = load_gear_config(gear_file or archive_path / 'gear.toml')
+    report = build_gear_report(archive, config, since=begin, until=end)
+    for line in format_report(report, limit):
+        click.echo(line)
 
 
 @main.command('duplicates')
