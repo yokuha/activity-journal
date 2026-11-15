@@ -41,6 +41,14 @@ class FakeSession:
         return FakeResponse(404, {'error': 'not found'})
 
 
+@pytest.fixture(autouse=True)
+def clean_environment(monkeypatch):
+    """Tests never touch a real archive, logbook or account of the caller."""
+    for name in ('IICU_ARCHIVE_DIR', 'IICU_LOGBOOK', 'IICU_JOURNAL_CONFIG',
+                 'INTERVALS_ICU_API_KEY', 'INTERVALS_ICU_ATHLETE_ID'):
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture
 def activities():
     return [

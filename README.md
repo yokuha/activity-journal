@@ -48,6 +48,12 @@ calendar events (notes, races, holidays, injuries, ...), and wellness data.
 Single parts are available as `archive activities|messages|events|athlete|gear|wellness`.
 FIT/GPX files and per-second streams are not included.
 
+The activity list is stored per month (`activities/YYYY-MM.json.gz`), so that
+a git repository of the archive only gets the current month as a new file
+version when you archive daily. An archive with the former single file
+`activities.json.gz` still works; `iicu-journal archive migrate` converts it
+offline (and is harmless to repeat).
+
 Credentials are looked up in the environment variables
 `INTERVALS_ICU_ATHLETE_ID` and `INTERVALS_ICU_API_KEY`, then in a `.env` file
 (`--env`, or `./.env`), then in the encrypted authinfo file described

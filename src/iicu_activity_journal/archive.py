@@ -20,7 +20,7 @@ Layout of the archive directory::
     athlete.json.gz                 profile
     sport-settings.json.gz          per-sport settings
     gear.json.gz                    gear list (distance, time, components, ...)
-    activities.json.gz              all activities (metadata), sorted by date
+    activities/YYYY-MM.json.gz      activities (metadata) per month, sorted by date
     activities.csv.gz               CSV export of the activities
     activity-details/<id>.json.gz   details per activity incl. intervals
     activity-messages/<id>.json.gz  notes/messages per activity
@@ -36,6 +36,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
+from iicu_activity_journal.activitystore import has_activities, read_activities, write_activities
 from iicu_activity_journal.api import ApiError
 from iicu_activity_journal.store import read_json_gz, write_gz, write_json_gz
 
@@ -66,8 +67,8 @@ def _no_echo(_message):
     pass
 
 
-def merge_records(path, fetched, start, end, key, day):
-    """Combine ``fetched`` records with those already saved at ``path``.
+def merge_lists(saved, fetched, start, end, key, day):
+    """Combine ``fetched`` records with the ``saved`` ones.
 
     Saved records inside ``start``..``end`` are dropped (the server is
     authoritative for that range), everything outside is kept, so a run for a
@@ -75,13 +76,18 @@ def merge_records(path, fetched, start, end, key, day):
     ``day(record)`` the ISO date of the record.
     """
     merged = {}
-    if Path(path).is_file():
-        for record in read_json_gz(path):
-            if not start.isoformat() <= (day(record) or '')[:10] <= end.isoformat():
-                merged[key(record)] = record
+    for record in saved:
+        if not start.isoformat() <= (day(record) or '')[:10] <= end.isoformat():
+            merged[key(record)] = record
     for record in fetched:
         merged[key(record)] = record
     return list(merged.values())
+
+
+def merge_records(path, fetched, start, end, key, day):
+    """Like ``merge_lists``, with the saved records read from ``path``."""
+    saved = read_json_gz(path) if Path(path).is_file() else []
+    return merge_lists(saved, fetched, start, end, key, day)
 
 
 def _start_day(record):
@@ -123,11 +129,7 @@ def list_activities(client, start, end, echo=_no_echo):
 
 def load_activities(out):
     """Activity list of an earlier ``archive activities`` run."""
-    path = out / 'activities.json.gz'
-    if not path.is_file():
-        raise FileNotFoundError(
-            f'{path} not found; run "archive activities" first.')
-    return read_json_gz(path)
+    return read_activities(out)
 
 
 def archive_activities(client, out, start, end, echo=_no_echo):
@@ -138,11 +140,10 @@ def archive_activities(client, out, start, end, echo=_no_echo):
     starts at the default start date or earlier.
     """
     activities = list_activities(client, start, end, echo)
-    path = out / 'activities.json.gz'
-    merged = merge_records(path, activities, start, end,
-                           key=lambda a: str(a['id']), day=_start_day)
-    merged.sort(key=lambda a: (_start_day(a), str(a['id'])))
-    write_json_gz(path, merged)
+    saved = read_activities(out) if has_activities(out) else []
+    merged = merge_lists(saved, activities, start, end,
+                         key=lambda a: str(a['id']), day=_start_day)
+    write_activities(out, merged)
     echo(f'{len(activities)} activities listed, {len(merged)} in the archive.')
     if start > DEFAULT_START:
         echo('Note: activities.csv.gz not updated for a partial range.')

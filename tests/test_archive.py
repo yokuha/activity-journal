@@ -2,6 +2,7 @@ import csv
 from datetime import date
 
 from iicu_activity_journal import archive as ar
+from iicu_activity_journal.activitystore import read_activities, write_activities
 from iicu_activity_journal.store import read_json_gz
 
 
@@ -19,7 +20,7 @@ def test_activities_sorted_and_deduplicated(make_client, tmp_path):
     client, _ = make_client({'/activities': rows, '/activities.csv': []})
     result = ar.archive_activities(client, tmp_path, date(2020, 1, 1), date(2020, 3, 1))
     assert [a['id'] for a in result] == ['i1', 'i2']
-    assert [a['id'] for a in read_json_gz(tmp_path / 'activities.json.gz')] == ['i1', 'i2']
+    assert [a['id'] for a in read_activities(tmp_path)] == ['i1', 'i2']
 
 
 def test_per_activity_refresh_rules(make_client, tmp_path, activities):
@@ -78,8 +79,7 @@ def test_wellness_csv_only_rows_with_hrv(make_client, tmp_path):
 
 
 def test_partial_run_extends_instead_of_replacing(make_client, tmp_path):
-    from iicu_activity_journal.store import write_json_gz
-    write_json_gz(tmp_path / 'activities.json.gz', [
+    write_activities(tmp_path, [
         {'id': 'i1', 'start_date_local': '2020-01-01T10:00:00', 'name': 'old'},
         {'id': 'i2', 'start_date_local': '2026-10-05T10:00:00', 'name': 'stale'},
         {'id': 'i3', 'start_date_local': '2026-10-06T10:00:00', 'name': 'deleted at source'},
@@ -87,7 +87,7 @@ def test_partial_run_extends_instead_of_replacing(make_client, tmp_path):
     client, _ = make_client({'/activities': [
         {'id': 'i2', 'start_date_local': '2026-10-05T10:00:00', 'name': 'fresh'}]})
     ar.archive_activities(client, tmp_path, date(2026, 10, 1), date(2026, 11, 1))
-    saved = {a['id']: a['name'] for a in read_json_gz(tmp_path / 'activities.json.gz')}
+    saved = {a['id']: a['name'] for a in read_activities(tmp_path)}
     assert saved == {'i1': 'old', 'i2': 'fresh'}
     assert not (tmp_path / 'activities.csv.gz').exists()
 
@@ -110,3 +110,40 @@ def test_hrv_csv_keeps_rows_from_an_older_csv(make_client, tmp_path):
     ar.archive_wellness(client, tmp_path, date(2026, 10, 1), date(2026, 10, 3))
     text = (tmp_path / ar.HRV_CSV_NAME).read_text()
     assert '2019-05-05,33,,70' in text and '2026-10-02,60' in text
+
+
+def test_activities_are_stored_per_month(tmp_path):
+    from iicu_activity_journal.store import write_json_gz
+    legacy = [
+        {'id': 'i1', 'start_date_local': '2026-09-30T10:00:00'},
+        {'id': 'i2', 'start_date_local': '2026-10-01T10:00:00'},
+        {'id': 'i3', 'start_date_local': '2026-10-02T10:00:00'},
+        {'id': 'i4'},
+    ]
+    write_json_gz(tmp_path / 'activities.json.gz', legacy)
+    assert [a['id'] for a in read_activities(tmp_path)] == ['i4', 'i1', 'i2', 'i3']
+
+    assert write_activities(tmp_path, read_activities(tmp_path)) == 3
+    assert not (tmp_path / 'activities.json.gz').exists()
+    names = sorted(p.name for p in (tmp_path / 'activities').iterdir())
+    assert names == ['2026-09.json.gz', '2026-10.json.gz', 'undated.json.gz']
+    assert [a['id'] for a in read_json_gz(tmp_path / 'activities' / '2026-10.json.gz')] == [
+        'i2', 'i3']
+
+    # A month that is empty after a refresh disappears; unchanged files stay byte-identical.
+    before = (tmp_path / 'activities' / '2026-09.json.gz').read_bytes()
+    write_activities(tmp_path, [a for a in read_activities(tmp_path) if a['id'] != 'i4'])
+    assert not (tmp_path / 'activities' / 'undated.json.gz').exists()
+    assert (tmp_path / 'activities' / '2026-09.json.gz').read_bytes() == before
+
+
+def test_migrate_command(archive_dir):
+    from click.testing import CliRunner
+
+    from iicu_activity_journal.cli import main
+    result = CliRunner().invoke(main, ['archive', 'migrate', '--archive-dir', str(archive_dir)])
+    assert result.exit_code == 0, result.output
+    assert not (archive_dir / 'activities.json.gz').exists()
+    assert (archive_dir / 'activities' / '2026-05.json.gz').is_file()
+    result = CliRunner().invoke(main, ['gear', '--archive-dir', str(archive_dir)])
+    assert result.exit_code == 0, result.output

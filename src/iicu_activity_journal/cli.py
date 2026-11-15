@@ -24,6 +24,7 @@ import click
 
 from iicu_activity_journal import archive as ar
 from iicu_activity_journal import render
+from iicu_activity_journal.activitystore import read_activities, write_activities
 from iicu_activity_journal.api import ApiError, IntervalsClient
 from iicu_activity_journal.config import load_config
 from iicu_activity_journal.credentials import CredentialsError, load_credentials
@@ -206,6 +207,20 @@ def archive_activities_cmd(archive_dir, env_file, logbook, no_log, start, end,
     _run_activities(session, start, end, no_details,
                     dict(refresh_days=refresh_days, force=force, pause=pause))
     session.finish()
+
+
+@archive.command('migrate')
+@_archive_dir_option
+@_guard
+def archive_migrate_cmd(archive_dir):
+    """Store the activity list per month (offline, no credentials needed).
+
+    Converts the former single file activities.json.gz; harmless to repeat.
+    """
+    out = Path(archive_dir).expanduser()
+    records = read_activities(out)
+    months = write_activities(out, records)
+    click.echo(f'{len(records)} activities written to {months} month file(s).')
 
 
 @archive.command('messages')

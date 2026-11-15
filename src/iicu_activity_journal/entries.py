@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from iicu_activity_journal.activitystore import has_activities, read_activities
+
 # Calendar events that belong in the journal.
 EVENT_CATEGORIES = ('HOLIDAY', 'INJURED', 'SICK', 'NOTE', 'RACE_A', 'RACE_B', 'RACE_C')
 
@@ -142,10 +144,9 @@ def _event(raw):
 def load_archive(archive_dir):
     """Read the archive written by ``iicu-journal archive``."""
     archive_dir = Path(archive_dir)
-    activities_path = archive_dir / 'activities.json.gz'
-    if not activities_path.is_file():
+    if not has_activities(archive_dir):
         raise FileNotFoundError(
-            f'{activities_path} not found; run "iicu-journal archive all" first.')
+            f'No activities found in {archive_dir}; run "iicu-journal archive all" first.')
 
     athlete, custom_items, sport_settings = {}, [], []
     if (archive_dir / 'athlete.json.gz').is_file():
@@ -156,7 +157,7 @@ def load_archive(archive_dir):
         sport_settings = _read_json(archive_dir / 'sport-settings.json.gz')
 
     entries, skipped = [], 0
-    for raw in _read_json(activities_path):
+    for raw in read_activities(archive_dir):
         entry = _activity(raw, archive_dir / 'activity-messages')
         if entry is None:
             skipped += 1
