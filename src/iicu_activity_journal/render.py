@@ -28,7 +28,9 @@ from iicu_activity_journal import (
     pandoc_config_file,
     pandoc_emoji_filter_file,
     pandoc_pagebreak_filter_file,
+    pandoc_strength_filter_file,
 )
+from iicu_activity_journal import strength as st
 
 # Boilerplate appended by third-party services; removed from descriptions.
 # The patterns match across lines.
@@ -43,6 +45,13 @@ NOISE_PATTERNS = [
 DASH = '—'
 HARD_BREAK = '    \n'
 PAGEBREAK = '\n<!-- pagebreak -->\n\n'
+# Around the head of a strength session; strength.lua puts the figure on the right.
+STRENGTH_HEAD = '\n<!-- strength-head -->\n'
+STRENGTH_HEAD_END = '\n<!-- /strength-head -->\n\n'
+# Before the set table; strength.lua sets its column widths.
+STRENGTH_SETS = '\n<!-- strength-sets -->\n'
+SET_HEADER = ['Exercise', 'Sets (kg × reps; warmup in italics)', 'RPE', 'Set types',
+              'Superset']
 
 
 def clean_note(text):
@@ -94,6 +103,17 @@ def _duration(entry):
     return f' ({hours_minutes} h)'
 
 
+def strength_line(entry):
+    """Numbers of a strength session."""
+    sets, warmup = st.count_sets(entry.strength)
+    return (f'Total weight = {_number(entry.kg_lifted)} kg, '
+            f'effort sets = {st.total_effort(entry.strength):.1f}, '
+            f'exercises = {len(st.exercises(entry.strength))}, '
+            f'sets = {sets} ({warmup} warmup), '
+            f'duration = {_duration(entry).strip(" ()") or DASH}, '
+            f'RPE = {_number(entry.rpe)}, calories = {_number(entry.calories)} kcal')
+
+
 def when(entry):
     """Date/time line below the title."""
     start, end = entry.start, entry.end
@@ -139,8 +159,13 @@ def selection_suffix(types=(), tags=()):
 
 def build_journal(archive, config, md_path, *, begin=None, end=None,
                   commute=False, verbose=False, types=(), tags=(),
-                  with_events=False, athlete_section=True):
-    """Create the Markdown document; return ``(MdUtils, incomplete entries)``."""
+                  with_events=False, athlete_section=True, figures=True):
+    """Create the Markdown document; return ``(MdUtils, incomplete entries)``.
+
+    With ``figures``, the muscle figures of strength sessions are written to
+    ``<journal name>-figures/`` next to ``md_path`` (SVG for Markdown, PDF for
+    pandoc).
+    """
     athlete = archive.athlete
     name = athlete.get('name', 'unknown')
     athlete_id = athlete.get('id', '')
@@ -169,6 +194,7 @@ def build_journal(archive, config, md_path, *, begin=None, end=None,
         mdf.write(PAGEBREAK)
 
     mdf.new_header(level=1, title='Activities')
+    figure_dir = Path(md_path).with_name(f'{Path(md_path).stem}-figures') if figures else None
     incomplete = []
     for entry in archive.entries:
         if not in_range(entry, begin, end):
@@ -180,7 +206,7 @@ def build_journal(archive, config, md_path, *, begin=None, end=None,
             continue
         if entry.kind == 'activity' and entry.commute and not commute:
             continue
-        _render_entry(mdf, entry, config)
+        _render_entry(mdf, entry, config, figure_dir)
     return mdf, incomplete
 
 
@@ -221,7 +247,12 @@ def render_athlete(mdf, archive, config):
     mdf.new_paragraph('---')
 
 
-def _render_entry(mdf, entry, config):
+def _render_entry(mdf, entry, config, figure_dir=None):
+    strength = entry.kind == 'activity' and bool(st.exercises(entry.strength))
+    figure = None
+    if strength and figure_dir is not None:
+        figure = st.write_figure(entry.strength, figure_dir, entry.id)
+        mdf.write(STRENGTH_HEAD)
     mdf.new_header(level=2, title=entry.name or entry.category)
     mdf.new_header(level=3, title=when(entry))
     if entry.link:
@@ -229,10 +260,18 @@ def _render_entry(mdf, entry, config):
     elif entry.kind == 'activity':
         mdf.new_paragraph(f'No i.icu link available for {entry.id}; '
                           'feature is requested upstream.\n')
-    if entry.kind == 'activity':
+    if strength:
+        mdf.new_paragraph(strength_line(entry) + '\n')
+    elif entry.kind == 'activity':
         stats = stats_line(entry)
         if stats:
             mdf.new_paragraph(stats + '\n')
+    if figure:
+        mdf.new_paragraph(f'![Effort sets per muscle group]({figure_dir.name}/{figure.name})')
+        mdf.write(STRENGTH_HEAD_END)
+    if strength:
+        mdf.write(STRENGTH_SETS)
+        _table(mdf, SET_HEADER, st.set_rows(entry.strength))
     note = clean_note(entry.note)
     if note:
         mdf.new_header(level=3, title='Description')
@@ -258,6 +297,8 @@ def run_pandoc(md_path, pdf_path):
         ['pandoc', '-d', str(pandoc_config_file),
          '--lua-filter', str(pandoc_emoji_filter_file),
          '--lua-filter', str(pandoc_pagebreak_filter_file),
+         '--lua-filter', str(pandoc_strength_filter_file),
+         '--resource-path', str(Path(md_path).parent),
          '-o', str(pdf_path), str(md_path)],
         check=False)
     if result.returncode != 0:

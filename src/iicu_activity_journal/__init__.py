@@ -20,3 +20,4 @@ import os.path
 pandoc_config_file = os.path.join(os.path.dirname(__file__), 'pandoc.yaml')
 pandoc_emoji_filter_file = os.path.join(os.path.dirname(__file__), 'emoji.lua')
 pandoc_pagebreak_filter_file = os.path.join(os.path.dirname(__file__), 'pagebreak.lua')
+pandoc_strength_filter_file = os.path.join(os.path.dirname(__file__), 'strength.lua')

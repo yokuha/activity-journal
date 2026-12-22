@@ -26,6 +26,7 @@ classifiers = [
 
 [project.optional-dependencies]
 balance = ["matplotlib", "numpy", "scipy"]
+strength = ["cairosvg", "matplotlib", "svgelements"]
 dev = ["pytest", "ruff"]
 
 [project.urls]
@@ -39,7 +40,8 @@ iicu-journal = "iicu_activity_journal.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-iicu_activity_journal = ["pandoc.yaml", "emoji.lua", "pagebreak.lua"]
+iicu_activity_journal = ["pandoc.yaml", "emoji.lua", "pagebreak.lua", "strength.lua",
+                        "muscles/*.svg", "muscles/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

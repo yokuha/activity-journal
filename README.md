@@ -98,6 +98,41 @@ your-intervals-username = "JK"
 Run any command with `-h` for all options.
 
 
+# Strength sessions
+
+Activities with structured exercises (the `strength` field in intervals.icu, e.g.
+imported from Hevy or entered in intervals.icu) get a head with a muscle figure to
+the right of title, date and link, a line with total weight (`kg_lifted`), effort
+sets, number of exercises and sets, duration, RPE and calories, and a table of the sets of each
+exercise (`kg × reps`, reps or seconds; warmup sets in italics; RPE, set types and
+superset group). The description and notes follow below. `iicu-journal create -t
+WeightTraining` gives a journal of these sessions only.
+
+The figure colors each muscle group by its effort sets on a fixed scale from 0 to 4+
+(same for all sessions): a normal, failure or drop set counts 1, a warmup set 0.1,
+times 1 for the primary and 0.5 for the secondary muscles. Exercises whose name ends
+in " links" or " rechts" count for that body side only; the front view shows the
+right body side on the left, the back view the left side on the left. Values below
+0.15 stay grey; hip flexors are counted in the total but not drawn. The figures are
+written as SVG (used by the Markdown) and PDF (used by the PDF journal) to
+`journal-<id>-figures/` next to the journal. They need the `strength` extra:
+`pip install "iicu_activity_journal[strength]"` (matplotlib, cairosvg; without
+cairosvg `rsvg-convert` is used). Without the extra, the journal has the numbers and
+tables but no figures.
+
+The `strength` field is part of the archived activity list and details. Sessions whose
+exercises were added later in intervals.icu are only updated in the archive within
+`--refresh-days` (30 by default); after adding older sessions, run e.g.
+`iicu-journal archive all --refresh-days 90` (or `--force` for everything).
+
+The muscle figure is based on the male figure of
+[vue-human-muscle-anatomy](https://github.com/LucaWahlen/vue-human-muscle-anatomy)
+1.1.0, Copyright (c) 2025 Luca Wahlen, MIT License (compatible with this program's
+GPL-3.0-or-later; see `src/iicu_activity_journal/muscles/LICENSE-muscles.txt`). It
+was converted once into the static template `muscles/muscles-male.svg` by
+`tools/extract_muscle_svg.py` (needs `svgelements`).
+
+
 # Gear evaluation
 
 `iicu-journal gear` evaluates equipment from the archive:

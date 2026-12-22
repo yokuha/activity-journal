@@ -326,11 +326,18 @@ def create_cmd(archive_dir, config_file, output_dir, begin, end, commute,
     out.mkdir(parents=True, exist_ok=True)
     suffix = render.selection_suffix(types, tags)
     md_path = out / f'journal-{athlete_id}{suffix}.md'
+    try:
+        import matplotlib  # noqa: F401  (muscle figures of strength sessions)
+        figures = True
+    except ImportError:
+        figures = False
+        click.echo('Note: no muscle figures for strength sessions; install them with '
+                   'pip install "iicu_activity_journal[strength]".')
 
     mdf, incomplete = render.build_journal(
         archive, config, md_path, begin=begin, end=end, commute=commute,
         verbose=verbose, types=types, tags=tags, with_events=with_events,
-        athlete_section=athlete_section)
+        athlete_section=athlete_section, figures=figures)
     mdf.create_md_file()
     click.echo(f'Markdown written to {md_path}.')
     if report_incomplete:

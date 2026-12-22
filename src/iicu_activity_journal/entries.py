@@ -56,6 +56,8 @@ class Entry:
     moving_time: float | None = None  # s
     gear_id: str | None = None  # bike (gear) set in intervals.icu
     calories: float | None = None
+    kg_lifted: float | None = None
+    strength: dict | None = None  # structured exercises of a strength session
     tags: list[str] = field(default_factory=list)
     messages: list[Message] = field(default_factory=list)
 
@@ -125,6 +127,7 @@ def _activity(raw, directory):
         rpe=raw.get('icu_rpe'), calories=raw.get('calories'),
         weight=raw.get('icu_weight'), distance=raw.get('distance'),
         moving_time=raw.get('moving_time'), gear_id=(raw.get('gear') or {}).get('id'),
+        kg_lifted=raw.get('kg_lifted'), strength=raw.get('strength'),
         tags=list(raw.get('tags') or []), messages=_messages(directory, raw['id']),
     )
 
