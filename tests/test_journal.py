@@ -56,6 +56,7 @@ def test_journal_content(archive_dir, tmp_path):
     assert 'tester@example.org' not in text                      # email opt-in
     assert 'Mon 2026-04-20...Mon 2026-04-27' in text            # holiday range
     assert 'Waxed the chain' in text
+    assert 'Tags: Outdoor\n' in text and 'Tags: Kraft, Reha\n' in text
 
 
 def test_commute_and_date_range(archive_dir, tmp_path):

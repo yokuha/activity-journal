@@ -269,6 +269,8 @@ def _render_entry(mdf, entry, config, figure_dir=None):
         stats = stats_line(entry)
         if stats:
             mdf.new_paragraph(stats + '\n')
+    if entry.tags:
+        mdf.new_paragraph(f'Tags: {", ".join(entry.tags)}\n')
     if figure:
         mdf.new_paragraph(f'![Effort sets per muscle group]({figure_dir.name}/{figure.name})')
         mdf.write(STRENGTH_HEAD_END)
