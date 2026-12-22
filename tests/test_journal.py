@@ -38,6 +38,8 @@ def test_stats_line_ride_and_run(archive_dir):
         'L/R = 49/51, calories = 900 kcal')
     assert render.stats_line(by_id['i12']) == (
         'RPE = —, IF = 0.60, calories = — kcal')
+    assert render.stats_line(by_id['i14']) == (
+        'duration = 0:40 h, RPE = —, calories = — kcal')
     assert render.stats_line(by_id['77']) is None
 
 

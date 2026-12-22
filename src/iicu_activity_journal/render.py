@@ -93,6 +93,9 @@ def stats_line(entry):
                 f'NP = {_normalized_power(entry)} W, '
                 f'IF = {_intensity(entry)} (FTP = {_number(entry.ftp)}), '
                 f'L/R = {_lr(entry)}, calories = {calories} kcal')
+    if entry.type == 'WeightTraining':  # IF (heart rate) says little here
+        return (f'duration = {_duration(entry).strip(" ()") or DASH}, RPE = {rpe}, '
+                f'calories = {calories} kcal')
     return f'RPE = {rpe}, IF = {_intensity(entry)}, calories = {calories} kcal'
 
 
